@@ -2,6 +2,8 @@ import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { getContract, getLogs, saveLogs, getStreak, saveStreak, saveZone } from "../storage/storage"
 import { calculateZone } from "../logic/zoneManager"
+import { getLocalDateStr } from "../utils/dates"
+import { getCurrentLoad } from "../logic/consequenceEngine"
 
 export default function CheckInPage() {
     const navigate = useNavigate()
@@ -15,13 +17,15 @@ export default function CheckInPage() {
         setStatuses(prev => ({ ...prev, [habit]: status }))
     }
 
+    const currentLoad = getCurrentLoad(contract.habits)
+
     const handleSubmit = () => {
-        if (Object.keys(statuses).length < contract.habits.length) return
+        if (Object.keys(statuses).length < currentLoad.length) return
         if (!reflection.trim()) return
 
-        const today = new Date().toISOString().split("T")[0]
-        const completed = contract.habits.filter(h => statuses[h] === "complete")
-        const skipped = contract.habits.filter(h => statuses[h] === "failed")
+        const today = getLocalDateStr()
+        const completed = currentLoad.filter(h => statuses[h] === "complete")
+        const skipped = currentLoad.filter(h => statuses[h] === "failed")
 
         const newLog = {
             date: today,
@@ -42,11 +46,14 @@ export default function CheckInPage() {
         const lastCheckIn = streak.lastCheckIn
         const yesterday = new Date()
         yesterday.setDate(yesterday.getDate() - 1)
-        const yesterdayStr = yesterday.toISOString().split("T")[0]
+        const yesterdayStr = getLocalDateStr(yesterday)
 
-        let newCurrent = skipped.length === 0
-            ? (lastCheckIn === yesterdayStr || lastCheckIn === today ? streak.current + 1 : 1)
-            : 0
+        let newCurrent = 0
+        if (skipped.length === 0) {
+            if (lastCheckIn === today) newCurrent = streak.current
+            else if (lastCheckIn === yesterdayStr) newCurrent = streak.current + 1
+            else newCurrent = 1
+        }
 
         const wasStreak = streak.current > 0 && newCurrent === 0
         const newStreak = {
@@ -64,7 +71,7 @@ export default function CheckInPage() {
         else navigate("/general")
     }
 
-    const allMarked = contract.habits.every(h => statuses[h])
+    const allMarked = currentLoad.every(h => statuses[h])
     const canSubmit = allMarked && reflection.trim()
 
     return (
@@ -82,7 +89,7 @@ export default function CheckInPage() {
                     NIGHTLY DEBRIEF
                 </h1>
                 <p className="text-[#666666] text-sm font-['Inter']">
-                    {new Date().toISOString().split("T")[0]} — No excuses. Just facts.
+                    {getLocalDateStr()} — No excuses. Just facts.
                 </p>
             </div>
 
@@ -92,9 +99,9 @@ export default function CheckInPage() {
                     MARK EACH DIRECTIVE
                 </label>
                 <div className="space-y-3">
-                    {contract.habits.map((habit, i) => (
-                        <div key={i} className="border border-[#1f1f1f] bg-[#111111] p-4">
-                            <p className="font-['IBM_Plex_Mono'] text-sm mb-3">{habit}</p>
+                    {currentLoad.map((habit, i) => (
+                        <div key={i} className={`border p-4 ${habit.startsWith("MAKE UP:") ? "border-[#c0392b] bg-[#c0392b]/5" : "border-[#1f1f1f] bg-[#111111]"}`}>
+                            <p className={`font-['IBM_Plex_Mono'] text-sm mb-3 ${habit.startsWith("MAKE UP:") ? "text-[#c0392b] font-bold" : ""}`}>{habit}</p>
                             <div className="flex gap-2">
                                 <button
                                     onClick={() => mark(habit, "complete")}

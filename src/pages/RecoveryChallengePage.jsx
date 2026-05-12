@@ -16,8 +16,18 @@ export default function RecoveryChallengePage() {
         : ["COMPLETE A FULL DAY OF ALL DIRECTIVES. NO EXCEPTIONS."]
 
     const handleVerify = () => {
-        saveZone("normal")
-        navigate("/dashboard")
+        const currentLogs = getLogs()
+        const updatedLogs = currentLogs.map((log, index) => {
+            if (index >= currentLogs.length - 3 && log.skipped.length > 0) {
+                return { ...log, recovered: true }
+            }
+            return log
+        })
+        import("../storage/storage").then(({ saveLogs }) => {
+            saveLogs(updatedLogs)
+            saveZone("normal")
+            navigate("/dashboard")
+        })
     }
 
     return (

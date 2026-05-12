@@ -7,7 +7,8 @@ export const getWeaknessInsights = () => {
     const skipCount = {}
     logs.forEach(log => {
         log.skipped.forEach(habit => {
-            skipCount[habit] = (skipCount[habit] || 0) + 1
+            const baseHabit = habit.replace(/^MAKE UP: /, '')
+            skipCount[baseHabit] = (skipCount[baseHabit] || 0) + 1
         })
     })
 

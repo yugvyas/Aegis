@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import ContractPage from './pages/ContractPage.jsx'
 import DashboardPage from './pages/DashboardPage'
@@ -6,8 +7,13 @@ import GeneralPage from './pages/GeneralPage'
 import StreakDeathPage from './pages/StreakDeathPage'
 import RecoveryChallengePage from './pages/RecoveryChallengePage'
 import { getContract } from './storage/storage'
+import { syncMissingDays } from './logic/syncManager'
 
 function App() {
+  useEffect(() => {
+    syncMissingDays()
+  }, [])
+
   return (
     <BrowserRouter>
       <Routes>

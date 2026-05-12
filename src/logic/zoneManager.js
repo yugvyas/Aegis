@@ -5,7 +5,7 @@ export const calculateZone = () => {
     if (logs.length === 0) return 'normal'
 
     const recent = logs.slice(-3)
-    const lastThreeSkipped = recent.filter(log => log.skipped.length > 0)
+    const lastThreeSkipped = recent.filter(log => log.skipped.length > 0 && !log.recovered)
 
     if (lastThreeSkipped.length >= 3) return 'lockdown'
     if (lastThreeSkipped.length >= 2) return 'red'

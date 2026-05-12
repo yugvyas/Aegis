@@ -2,7 +2,8 @@ import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { getContract, getLogs, getStreak, getZone } from "../storage/storage"
 import { getWeaknessInsights } from "../logic/patternDetector"
-import { getTomorrowLoad } from "../logic/consequenceEngine"
+import { getCurrentLoad } from "../logic/consequenceEngine"
+import { getLocalDateStr } from "../utils/dates"
 
 export default function DashboardPage() {
     const navigate = useNavigate()
@@ -26,13 +27,15 @@ export default function DashboardPage() {
     if (!contract) return null
 
     const startDate = new Date(contract.startDate)
-    const today = new Date()
-    const dayNumber = Math.floor((today - startDate) / (1000 * 60 * 60 * 24)) + 1
+    startDate.setHours(0,0,0,0)
+    const todayDate = new Date()
+    todayDate.setHours(0,0,0,0)
+    const dayNumber = Math.floor((todayDate - startDate) / (1000 * 60 * 60 * 24)) + 1
 
     const last7 = Array.from({ length: 7 }, (_, i) => {
         const d = new Date()
         d.setDate(d.getDate() - (6 - i))
-        const dateStr = d.toISOString().split("T")[0]
+        const dateStr = getLocalDateStr(d)
         const log = logs.find(l => l.date === dateStr)
         if (!log) return { status: "pending" }
         if (log.skipped.length === 0) return { status: "complete" }
@@ -144,8 +147,9 @@ export default function DashboardPage() {
                     TODAY'S DIRECTIVES
                 </h2>
                 <div className="space-y-2">
-                    {getTomorrowLoad(contract.habits).map((habit, i) => {
-                        const todayLog = logs.find(l => l.date === today.toISOString().split("T")[0])
+                    {getCurrentLoad(contract.habits).map((habit, i) => {
+                        const todayStr = getLocalDateStr()
+                        const todayLog = logs.find(l => l.date === todayStr)
                         const isComplete = todayLog?.completed?.includes(habit)
                         const isFailed = todayLog?.skipped?.includes(habit)
                         return (
@@ -186,14 +190,16 @@ export default function DashboardPage() {
             )}
 
             {/* Bottom Button */}
-            <footer className="fixed bottom-0 left-0 w-full p-4 bg-[#0a0a0a] border-t border-[#1f1f1f]">
-                <button
-                    onClick={() => navigate("/checkin")}
-                    className="w-full bg-[#c0392b] text-white py-4 font-['IBM_Plex_Mono'] font-bold text-sm tracking-[0.2em] uppercase hover:bg-[#e74c3c] transition-colors"
-                >
-                    SUBMIT NIGHTLY DEBRIEF →
-                </button>
-            </footer>
+            {zone !== "lockdown" && (
+                <footer className="fixed bottom-0 left-0 w-full p-4 bg-[#0a0a0a] border-t border-[#1f1f1f]">
+                    <button
+                        onClick={() => navigate("/checkin")}
+                        className="w-full bg-[#c0392b] text-white py-4 font-['IBM_Plex_Mono'] font-bold text-sm tracking-[0.2em] uppercase hover:bg-[#e74c3c] transition-colors"
+                    >
+                        SUBMIT NIGHTLY DEBRIEF →
+                    </button>
+                </footer>
+            )}
         </div>
     )
 }
